@@ -20,6 +20,6 @@ public class DemoOverviewController {
     @GetMapping public Overview overview() {
         var visible=devices.findAll();
         return new Overview(farms.listFarms().stream().map(FarmResponse::from).toList(),visible.stream().map(DeviceResponse::from).toList(),
-                visible.stream().filter(d -> d.getName().equals("Demo Gateway")).map(d -> d.getId()).findFirst().orElse(null));
+                visible.stream().filter(d -> d.getName().equals("Nodo IoT - Sector 04")).map(d -> d.getId()).findFirst().orElse(null));
     }
 }

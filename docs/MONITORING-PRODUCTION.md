@@ -10,7 +10,7 @@
 
 ## Reglas y offline
 
-Se conservan los umbrales originales: pérdida >=20% con entrada >=3 L/min, presión fuera de 1–4 bar, obstrucción con salida <=5 L/min y presión >=3.2 bar. Las muestras usadas conjuntamente deben estar dentro de 120 segundos de la más reciente; una presión antigua no se combina con un caudal reciente. Una misma muestra puede satisfacer LEAK y OBSTRUCTION: son hipótesis de reglas, no un diagnóstico físico excluyente.
+Se conservan los umbrales originales: pérdida >=25% con entrada >=3 L/min, presión fuera de 1.2–4.5 bar, obstrucción con salida <=5 L/min y presión >=3.2 bar. Las muestras usadas conjuntamente deben estar dentro de 120 segundos de la más reciente; una presión antigua no se combina con un caudal reciente. Una misma muestra puede satisfacer LEAK y OBSTRUCTION: son hipótesis de reglas, no un diagnóstico físico excluyente.
 
 Nuevas alertas de presión: LOW_PRESSURE/HIGH_PRESSURE. PRESSURE_OUT_OF_RANGE sigue siendo un valor válido para registros y filtros históricos.
 

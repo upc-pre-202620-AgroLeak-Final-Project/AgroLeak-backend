@@ -55,13 +55,12 @@ Flyway ejecuta las migraciones antes de que Hibernate valide el esquema. No se u
 | `JWT_EXPIRATION_MS` | `3600000` |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:4200,http://localhost:5173`; lista explícita obligatoria en PROD |
 | `DEMO_DATA_ENABLED` | `true` en DEV; demo siempre excluido en PROD |
-| `PRESENTATION_DATA_ENABLED` | `true` en DEV, `false` en PROD; activar explícitamente para la presentación académica |
 | `DEMO_EMAIL`, `DEMO_PASSWORD` | Cuenta de demostración local; ver siguiente sección |
 | `DEVICE_OFFLINE_SECONDS` | `300`; revisión cada 60 segundos |
 | `FLOW_MAX_HOLD_SECONDS` | `300`; antigüedad máxima del caudal para estimar litros |
 | `PEST_ALERT_MIN_COUNT`, `PEST_ALERT_MIN_CONFIDENCE` | `5`, `0.7` |
-| `LEAK_THRESHOLD_PERCENT` | `20.0` |
-| `PRESSURE_MIN_BAR`, `PRESSURE_MAX_BAR` | `1.0`, `4.0` |
+| `LEAK_THRESHOLD_PERCENT` | `25.0` |
+| `PRESSURE_MIN_BAR`, `PRESSURE_MAX_BAR` | `1.2`, `4.5` |
 
 Sin `JWT_SECRET`, DEV genera una clave aleatoria por arranque; los tokens anteriores dejan de servir al reiniciar. Puede generarse una clave externa con `openssl rand -base64 32`. No guardar secretos reales en Git. `.env.example` contiene exclusivamente valores locales; Spring no carga un archivo `.env` automáticamente: exportar las variables o configurarlas en el IDE/proveedor.
 
@@ -97,44 +96,12 @@ Prefijo común `/api/v1`; las rutas históricas siguen disponibles.
 
 Históricos: `deviceId`, `sensorType`, `from`, `to`, `limit`. Fechas ISO-8601, intervalos `[from,to)`, máximo 31 días, últimas 24 horas por defecto; `limit` entre 1 y 1000. Alertas: `deviceId`, `status`, `severity`, `type`, `limit`. Los filtros nunca amplían la propiedad del usuario autenticado.
 
-## Cuenta maestra para la presentación
-
-Al arrancar con el perfil `dev` (predeterminado), se crea automáticamente
-esta cuenta adicional con acceso global **ADMIN** para la presentación académica.
-En `prod`, activar explícitamente `PRESENTATION_DATA_ENABLED=true` en las variables
-del despliegue; por defecto está desactivada en ese perfil:
-
-```json
-{"email":"maestro@agroleak.local","password":"123456789"}
-```
-
-Iniciar sesión desde el app o con `POST /api/v1/iam/auth/login`.
-La contraseña se almacena con BCrypt. La cuenta de presentación se controla
-por separado de la demo antigua: `DEMO_DATA_ENABLED=false` no la deshabilita.
-Configurar `PRESENTATION_DATA_ENABLED=false` para impedir su creación en nuevas
-bases; esta opción no elimina ni desactiva una cuenta ya creada.
-En Render, agregar `PRESENTATION_DATA_ENABLED=true` en Environment,
-guardar y desplegar este commit. Esperar a que termine el arranque inicial
-(la carga de lecturas puede tardar alrededor de un minuto) antes de ingresar.
-
-Incluye la finca **AgroLeak Presentacion**, una parcela, dos sectores, dos
-cultivos y seis dispositivos; siete días de lecturas cada cinco minutos
-(más de 8000 registros), siete observaciones de plagas, una fuga resuelta,
-una inspección reconocida, una alerta de plagas activa y tres ciclos OPEN/CLOSE
-confirmados. Las lecturas y observaciones tienen fechas históricas; las acciones
-y su auditoría se registran al preparar la demo. Todos son datos simulados.
-
-Reiniciar conserva los datos y la contraseña, sin duplicarlos. Los siete días
-se calculan respecto al primer arranque: para verlos posteriormente, seleccionar
-ese intervalo en los históricos. No se reemplaza ni se eleva el rol de una cuenta
-existente con el mismo correo. La cuenta demo anterior sigue disponible.
-
 ## Flujo demo
 
 Solo en DEV se crea una cuenta **local académica**:
 
 ```json
-{"email":"demo@agroleak.local","password":"AgroLeakDemo123!"}
+{"email":"maestro@agroleak.local","password":"AgroLeakDemo2026!"}
 ```
 
 Se almacena con BCrypt. Cambiar `DEMO_EMAIL`/`DEMO_PASSWORD` antes del primer arranque si se desean otros valores; reiniciar no reemplaza la contraseña de una cuenta existente. Esta contraseña pública no se utiliza en PROD.
@@ -189,7 +156,7 @@ JWT_EXPIRATION_MS=3600000
 CORS_ALLOWED_ORIGINS=https://frontend.example.com
 ```
 
-Usar una URL **JDBC**; una URL `postgres://usuario:password@host/db` no se acepta directamente. Separar usuario/contraseña en sus variables y conservar las opciones TLS requeridas por el proveedor. Flyway necesita permisos DDL para aplicar las migraciones. PROD usa `validate`, pool configurable con `DB_POOL_SIZE` (5 por defecto), sin la demo antigua y sin secretos JWT de desarrollo. La cuenta maestra académica se controla con `PRESENTATION_DATA_ENABLED`.
+Usar una URL **JDBC**; una URL `postgres://usuario:password@host/db` no se acepta directamente. Separar usuario/contraseña en sus variables y conservar las opciones TLS requeridas por el proveedor. Flyway necesita permisos DDL para aplicar las migraciones. PROD usa `validate`, pool configurable con `DB_POOL_SIZE` (5 por defecto), sin demo y sin secretos de desarrollo.
 
 ```bash
 mvn -DskipTests package
@@ -225,3 +192,74 @@ Opcionalmente configurar `AGROLEAK_TEST_POSTGRES_USERNAME` y `AGROLEAK_TEST_POST
 - Calibración física de sensores y validación de las estimaciones de consumo.
 
 No se incluyen microservicios, Kafka, RabbitMQ, Kubernetes ni Redis. El frontend Angular es el siguiente bloque de trabajo independiente.
+
+---
+
+## Dataset PRE-FINAL 2026-II
+
+Esta version incorpora un seed de demostracion reproducible orientado a la entrega pre-final.
+
+### Escenario cargado
+
+- Usuario demo: `maestro@agroleak.local` (configurable con `DEMO_EMAIL`).
+- Fundo: `Fundo AgroLeak Demo` - Ica, Peru - 20 ha.
+- Campo Norte: 12 ha, Sectores 01-03.
+- Campo Sur: 8 ha, Sectores 04-05.
+- 5 nodos IoT, uno por sector.
+- 5 cultivos de demostracion.
+- 240 lecturas historicas (5 nodos x 12 snapshots x 4 variables).
+- Sector 03 finaliza con `LOW_PRESSURE` (~1.05 bar).
+- Sector 04 finaliza con `LEAK` (22.4 L/min entrada vs ~15.8 L/min salida).
+- Sector 02 contiene observacion de plaga y alerta historica resuelta.
+- Sector 04 contiene comandos `OPEN` y `CLOSE` confirmados.
+
+### Umbrales unificados con Wokwi
+
+```text
+LEAK_THRESHOLD_PERCENT=25.0
+PRESSURE_MIN_BAR=1.2
+PRESSURE_MAX_BAR=4.5
+```
+
+Son valores pedagogicos para la demostracion y deben calibrarse en piloto fisico.
+
+### Desarrollo local
+
+El perfil `dev` activa el dataset por defecto. Las credenciales demo pueden sobrescribirse:
+
+```bash
+export DEMO_EMAIL=maestro@agroleak.local
+export DEMO_PASSWORD='AgroLeakDemo2026!'
+```
+
+Luego:
+
+```bash
+mvn spring-boot:run
+```
+
+### Sembrar una base de Render / produccion
+
+En `prod` el seed sigue **apagado por defecto**. Para una base nueva, habilitar temporalmente:
+
+```text
+DEMO_DATA_ENABLED=true
+DEMO_EMAIL=maestro@agroleak.local
+DEMO_PASSWORD=<password-segura-demo>
+```
+
+Reiniciar el servicio una vez y verificar la data. Despues volver a:
+
+```text
+DEMO_DATA_ENABLED=false
+```
+
+No mantener contrasenas de demo hardcodeadas en variables de produccion fuera del contexto academico.
+
+### Flujo principal de la demo
+
+```text
+telemetria -> Edge/reglas -> alerta -> dashboard -> ACK/decision -> OPEN/CLOSE -> confirmacion
+```
+
+La inferencia de vision artificial real sigue fuera del alcance: el backend recibe observaciones externas/simuladas mediante el modulo de plagas.

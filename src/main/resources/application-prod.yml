@@ -11,9 +11,12 @@ spring:
   flyway:
     baseline-on-migrate: false
 agroleak:
-  presentation-data-enabled: ${PRESENTATION_DATA_ENABLED:false}
   jwt:
     secret: ${JWT_SECRET}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
-  demo-data-enabled: false
+  demo-data-enabled: ${DEMO_DATA_ENABLED:false}
+
+  demo:
+    email: ${DEMO_EMAIL:maestro@agroleak.local}
+    password: ${DEMO_PASSWORD:}
